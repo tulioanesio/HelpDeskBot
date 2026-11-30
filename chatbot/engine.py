@@ -1,5 +1,6 @@
 import json
 import math
+import re
 from pathlib import Path
 
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -8,7 +9,14 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 INTENTS = {"acesso", "rede", "hardware", "impressora"}
 DEFAULT_THRESHOLD = 0.35
-DEFAULT_AMBIGUITY_MARGIN = 0.05
+DEFAULT_AMBIGUITY_MARGIN = 0.12
+# Contexto financeiro explícito; "banco" sozinho também pode ser banco de dados.
+BANKING_REQUEST = re.compile(
+    r"\b(?:conta|senha|acesso|aplicativo|app|cartao|servico)s?\s+bancari[oa]s?\b"
+    r"|\b(?:conta|senha|aplicativo|app|cartao)\s+(?:do|de|no)\s+banco\b"
+    r"(?!\s+de\s+dados\b)"
+    r"|\binternet banking\b"
+)
 FALLBACK_ANSWER = (
     "Não reconheci uma orientação confiável para essa mensagem. "
     "Reformule descrevendo um problema de TI ou procure o suporte humano "
@@ -82,6 +90,9 @@ class ChatbotEngine:
         best = self.knowledge[best_index]
         score = float(scores[best_index])
         result.update(similarity=score, matched_question=best["question"])
+        normalized = self.vectorizer.build_preprocessor()(message)
+        if BANKING_REQUEST.search(normalized):
+            return result
         if score < self.threshold:
             return result
 
@@ -89,7 +100,7 @@ class ChatbotEngine:
             (float(scores[i]) for i, entry in enumerate(self.knowledge)
              if entry["intent"] != best["intent"]), default=0.0
         )
-        if (competing_score > 0 and competing_score >= self.threshold
+        if (competing_score > 0
                 and score - competing_score <= self.ambiguity_margin):
             result["answer"] = AMBIGUOUS_ANSWER
             result["fallback_reason"] = "ambiguous"

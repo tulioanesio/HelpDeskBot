@@ -1,13 +1,39 @@
 import json
+from contextlib import redirect_stdout
+import io
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from tests.evaluate import evaluate, export_results, load_cases, summarize
+from tests.evaluate import evaluate, export_results, load_cases, summarize, main
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_cli_without_output_does_not_export(self):
+        with patch('tests.evaluate.export_results') as export, redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(['--threshold', '0.4', '--ambiguity-margin', '0.08']), 0)
+        export.assert_not_called()
+        self.assertIn('limiar=0.40, margem=0.08', output.getvalue())
+
+    def test_cli_exports_actual_parameters(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'nested/evaluation.json'
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(main(['--threshold', '0.3', '--ambiguity-margin', '0.12',
+                                       '--output', str(path)]), 0)
+            metadata = json.loads(path.read_text())['metadata']
+            self.assertEqual(metadata['threshold'], 0.3)
+            self.assertEqual(metadata['ambiguity_margin'], 0.12)
+
+    def test_cli_rejects_invalid_parameters_without_export(self):
+        for option in ('--threshold', '--ambiguity-margin'):
+            for value in ('-0.1', '1.1', 'nan', 'inf'):
+                with self.subTest(option=option, value=value):
+                    with patch('tests.evaluate.export_results') as export, redirect_stdout(io.StringIO()):
+                        self.assertEqual(main([option, value]), 1)
+                    export.assert_not_called()
+
     def row(self, **criteria):
         engine = Mock()
         engine.respond.return_value = {

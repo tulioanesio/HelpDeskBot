@@ -14,7 +14,7 @@ O HelpDeskBot simula o atendimento a colaboradores de uma empresa fictícia. Ele
 - **Fallback** para mensagens vazias, desconhecidas ou com pontuação insuficiente.
 - Solicitação de esclarecimento quando duas intenções diferentes têm pontuações muito próximas.
 - Modo `--debug` para observar intenção, similaridade e pergunta encontrada.
-- Testes unitários do motor e da interface de terminal.
+- Testes unitários do motor, da interface, da base e do avaliador.
 
 ## Escopo do atendimento
 
@@ -118,6 +118,8 @@ Limiar mínimo e verificação de ambiguidade
 
 O motor em `chatbot/engine.py` lê `data/knowledge.json`, valida suas entradas e usa `TfidfVectorizer` com normalização de caixa, remoção de acentos e unigramas/bigramas (`ngram_range=(1, 2)`). O vocabulário e os pesos TF-IDF são ajustados às perguntas de referência na inicialização. Para cada mensagem, a aplicação usa `transform()` e calcula `cosine_similarity()` para localizar a pergunta mais próxima.
 
+Os padrões são `threshold=0.35` e `ambiguity_margin=0.12`. O melhor candidato precisa atingir o limiar; um candidato de outra intenção dentro da margem solicita esclarecimento, mesmo que sua pontuação esteja abaixo do limiar. Mencionar dois equipamentos, por si só, não determina ambiguidade. Expressões explícitas de acesso bancário são recusadas por uma regra lexical; referências a banco de dados continuam permitidas. O retorno `low_similarity` também identifica essa recusa de escopo, podendo preservar uma similaridade alta.
+
 ## Base de conhecimento
 
 O arquivo `data/knowledge.json` é uma lista de objetos neste formato:
@@ -144,7 +146,7 @@ Execute os testes automatizados existentes na raiz do projeto:
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Os arquivos `tests/test_engine.py` e `tests/test_terminal.py` verificam comportamentos técnicos do motor e da interface. **Testes unitários não substituem a avaliação acadêmica com perguntas inéditas.**
+Os arquivos `tests/test_engine.py`, `tests/test_terminal.py`, `tests/test_knowledge.py` e `tests/test_evaluate.py` verificam o motor, a interface, regressões da base e o avaliador. **Testes unitários não substituem a avaliação acadêmica com perguntas inéditas.**
 
 ### Avaliação de qualidade das respostas
 
@@ -156,6 +158,19 @@ Execute com:
 python -m tests.evaluate
 ```
 
+Sem `--output`, a avaliação mostra os resultados somente no terminal e não cria `results/`. Para comparar outra configuração sem editar o código:
+
+```bash
+python -m tests.evaluate --threshold 0.35 --ambiguity-margin 0.05
+```
+
+Para exportar uma evidência JSON com resultados e parâmetros efetivamente utilizados:
+
+```bash
+python -m tests.evaluate --threshold 0.35 --ambiguity-margin 0.12 --output results/evaluation.json
+```
+
+Os parâmetros devem ser números finitos entre 0 e 1. A calibração exploratória atual obteve 35/39 intenções corretas e 33/38 critérios textuais, com 16 fallbacks, 33 PASS, 5 FAIL e 1 NOT_EVALUATED. Esses resultados foram usados no desenvolvimento e não medem desempenho em perguntas inéditas.
 
 ## Estrutura do projeto
 
@@ -166,15 +181,16 @@ HelpDeskBot/
 │   ├── __init__.py
 │   └── engine.py          # Carregamento da base, TF-IDF e decisão
 ├── data/
-│   └── knowledge.json    # Perguntas, intenções e respostas fictícias
+│   └── knowledge.json     # Perguntas, intenções e respostas fictícias
 ├── tests/
 │   ├── __init__.py
 │   ├── test_engine.py     # Testes unitários do motor
 │   ├── test_terminal.py   # Testes da interface no terminal
-│   ├── cases.json         # Casos da avaliação acadêmica (pendentes)
-│   └── evaluate.py       # Avaliador acadêmico (pendente)
+│   ├── test_evaluate.py   # Testes dos critérios e da execução do avaliador
+│   ├── test_knowledge.py  # Regressões das orientações da base
+│   ├── cases.json        # 39 casos exploratórios de desenvolvimento
+│   └── evaluate.py       # Avaliador com exportação opcional
 ├── requirements.txt      # Dependências
-├── context.md            # Contexto do desenvolvimento
 └── README.md
 ```
 
@@ -184,7 +200,9 @@ HelpDeskBot/
 - O chatbot pode identificar a **intenção correta** e ainda assim devolver uma **orientação inadequada ao problema específico**.
 - Mensagens fora do escopo podem atingir o limiar por compartilharem palavras com a base.
 - Não há memória persistente, autenticação, abertura de chamados nem intervenção humana real.
-- O fallback reduz alguns erros, mas não elimina respostas incorretas; limiar e margem ainda precisam de avaliação empírica.
+- A regra bancária reconhece expressões explícitas e não compreende todo contexto financeiro, negações ou mensagens com vários assuntos.
+- A calibração não corrige a baixa cobertura de sinal fraco, portal específico e rede cabeada, nem identifica todos os problemas simultâneos. Nos casos exploratórios, exp-37 e exp-38 ainda não recebem esclarecimento.
+- O fallback reduz alguns erros, mas não elimina respostas incorretas; os parâmetros escolhidos ainda precisam de avaliação independente.
 
 ## Equipe e finalidade acadêmica
 

@@ -22,7 +22,7 @@ def main():
         engine = ChatbotEngine(KNOWLEDGE_PATH)
     except ValueError as exc:
         print(f"Não foi possível iniciar o HelpDeskBot: {exc}")
-        print("Revise data/knowledge.json conforme o contrato descrito em context.md.")
+        print("Revise data/knowledge.json conforme o formato descrito em README.md.")
         return 1
 
     print("HelpDeskBot — orientação inicial de suporte técnico fictício")

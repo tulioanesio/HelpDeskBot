@@ -9,7 +9,9 @@ import platform
 
 import sklearn
 
-from chatbot.engine import ChatbotEngine, INTENTS
+from chatbot.engine import (
+    ChatbotEngine, INTENTS, DEFAULT_THRESHOLD, DEFAULT_AMBIGUITY_MARGIN,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -152,20 +154,25 @@ def export_results(path, rows, engine, cases_path=CASES_PATH):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", type=Path, default=CASES_PATH)
-    parser.add_argument("--output", type=Path, default=ROOT / "results/evaluation.json")
+    parser.add_argument("--output", type=Path, help="Exporta JSON somente quando informado")
+    parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
+    parser.add_argument("--ambiguity-margin", type=float, default=DEFAULT_AMBIGUITY_MARGIN)
     args = parser.parse_args(argv)
     try:
         cases = load_cases(args.cases)
-        engine = ChatbotEngine(KNOWLEDGE_PATH)
+        engine = ChatbotEngine(KNOWLEDGE_PATH, threshold=args.threshold,
+                               ambiguity_margin=args.ambiguity_margin)
         rows = evaluate(cases, engine)
-        export_results(args.output, rows, engine, args.cases)
+        if args.output is not None:
+            export_results(args.output, rows, engine, args.cases)
     except (OSError, ValueError) as exc:
         print(f"Avaliação não executada: {exc}")
         return 1
     print(f"Avaliação exploratória de {len(cases)} casos; "
           f"limiar={engine.threshold:.2f}, margem={engine.ambiguity_margin:.2f}.\n")
     print_report(rows)
-    print(f"\nResultados exportados: {args.output}")
+    if args.output is not None:
+        print(f"\nResultados exportados: {args.output}")
     return 0
 
 

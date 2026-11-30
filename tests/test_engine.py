@@ -73,11 +73,11 @@ class EngineTests(unittest.TestCase):
     def test_threshold_and_margin_control_abstention_reason(self):
         scenarios = [
             (0.34, 0.33, "low_similarity"),
-            (0.35, 0.34, None),
+            (0.35, 0.34, "ambiguous"),
             (0.40, 0.38, "ambiguous"),
             (0.50, 0.38, None),
         ]
-        engine = ChatbotEngine(self.path)
+        engine = ChatbotEngine(self.path, threshold=0.35, ambiguity_margin=0.05)
         for best, competitor, reason in scenarios:
             with self.subTest(best=best, competitor=competitor):
                 scores = np.array([[best, 0.0, competitor, 0.0, 0.0]])
@@ -118,7 +118,7 @@ class EngineTests(unittest.TestCase):
 
     def test_configured_margin_changes_clarification(self):
         scores = np.array([[0.50, 0.0, 0.46, 0.0, 0.0]])
-        for margin in (0.03, 0.05, 0.08):
+        for margin in (0.03, 0.05, 0.08, 0.12):
             with self.subTest(margin=margin):
                 engine = ChatbotEngine(self.path, ambiguity_margin=margin)
                 with patch("chatbot.engine.cosine_similarity", return_value=scores):
@@ -136,6 +136,56 @@ class EngineTests(unittest.TestCase):
         result = ChatbotEngine(self.path).respond("Esqueci minha senha")
         self.assertEqual(result["intent"], "acesso")
         self.assertIsNone(result["fallback_reason"])
+
+    def test_banking_context_abstains_despite_password_similarity(self):
+        engine = ChatbotEngine(self.path, threshold=0, ambiguity_margin=0)
+        for message in ("Esqueci minha senha bancária", "Esqueci minha senha do banco",
+                        "Minha CONTA BANCÁRIA está bloqueada",
+                        "Esqueci minha senha do aplicativo do banco",
+                        "Esqueci minha senha do internet banking"):
+            with self.subTest(message=message):
+                result = engine.respond(message)
+                self.assertEqual(result["intent"], "fallback")
+                self.assertEqual(result["fallback_reason"], "low_similarity")
+                self.assertGreater(result["similarity"], 0)
+                self.assertIsNotNone(result["matched_question"])
+
+    def test_legitimate_access_with_bank_or_database_is_preserved(self):
+        engine = ChatbotEngine(self.path)
+        for message in ("Esqueci minha senha corporativa", "Esqueci minha senha do banco de dados",
+                        "Esqueci minha senha de trabalho no banco"):
+            with self.subTest(message=message):
+                result = engine.respond(message)
+                self.assertEqual(result["intent"], "acesso")
+                self.assertIsNone(result["fallback_reason"])
+
+    def test_near_competitor_below_threshold_requires_clarification(self):
+        engine = ChatbotEngine(self.path, threshold=0.35, ambiguity_margin=0.05)
+        for best, competitor, expected in ((0.36, 0.32, "ambiguous"),
+                                            (0.36, 0.20, None),
+                                            (0.34, 0.33, "low_similarity")):
+            with self.subTest(best=best, competitor=competitor):
+                scores = np.array([[best, 0, competitor, 0, 0]])
+                with patch("chatbot.engine.cosine_similarity", return_value=scores):
+                    self.assertEqual(engine.respond("senha")["fallback_reason"], expected)
+
+    def test_multiple_equipment_mentions_do_not_force_clarification(self):
+        self.write_base([
+            {"intent": "rede", "question": "Notebook acessa rede pelo roteador", "answer": "Rede."},
+            {"intent": "impressora", "question": "Papel preso na impressora", "answer": "Papel."},
+        ])
+        engine = ChatbotEngine(self.path)
+        result = engine.respond("Notebook acessa rede pelo roteador ao lado da impressora")
+        self.assertEqual(result["intent"], "rede")
+        self.assertIsNone(result["fallback_reason"])
+
+    def test_all_reference_questions_keep_their_registered_answers(self):
+        engine = ChatbotEngine(Path(__file__).resolve().parents[1] / "data/knowledge.json")
+        for entry in engine.knowledge:
+            with self.subTest(question=entry["question"]):
+                result = engine.respond(entry["question"])
+                self.assertEqual(result["intent"], entry["intent"])
+                self.assertEqual(result["answer"], entry["answer"])
 
     def test_different_intent_checked_beyond_second_question(self):
         self.write_base([BASE[2], dict(BASE[2]), {**BASE[2], "intent": "hardware"}])
