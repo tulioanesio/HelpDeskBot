@@ -33,6 +33,45 @@ class KnowledgeRegressionTests(unittest.TestCase):
             with self.subTest(case_id=case_id):
                 self.assert_case_passes(case_id)
 
+    def test_weak_wireless_signal_receives_signal_guidance(self):
+        self.assert_case_passes('exp-07')
+
+    def test_single_portal_failure_receives_service_specific_guidance(self):
+        self.assert_case_passes('exp-10')
+
+    def test_wired_connection_failure_receives_external_cable_guidance(self):
+        self.assert_case_passes('exp-11')
+
+    def test_network_symptoms_receive_distinct_answers_in_other_wordings(self):
+        scenarios = (
+            ('O sinal sem fio está fraco perto da mesa', 'intensidade do sinal'),
+            ('Somente um portal dá erro, os outros sites funcionam', 'mensagem de erro'),
+            ('A conexão cabeada não funciona com o cabo conectado', 'cabo de rede externo'),
+        )
+        for message, expected in scenarios:
+            with self.subTest(message=message):
+                result = self.engine.respond(message)
+                self.assertEqual(result['intent'], 'rede', result)
+                self.assertIn(expected, result['answer'])
+                self.assertIsNone(result['fallback_reason'])
+
+    def test_network_expansion_preserves_out_of_scope_rejections(self):
+        for case in self.cases.values():
+            if case['category'] == 'out_of_scope':
+                with self.subTest(case_id=case['id']):
+                    row = evaluate([case], self.engine)[0]
+                    self.assertEqual(row['verdict'], 'PASS', row['result'])
+                    self.assertEqual(row['result']['fallback_reason'], 'low_similarity')
+
+    def test_network_expansion_preserves_all_printer_cases(self):
+        for case in self.cases.values():
+            if case['expected_intent'] == 'impressora':
+                with self.subTest(case_id=case['id']):
+                    self.assert_case_passes(case['id'])
+
+    def test_network_vocabulary_does_not_reject_slow_computer(self):
+        self.assert_case_passes('exp-17')
+
 
 if __name__ == '__main__':
     unittest.main()

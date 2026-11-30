@@ -333,5 +333,20 @@
     "intent": "acesso",
     "question": "O código de confirmação de login não chega ao meu telefone",
     "answer": "Confira se o telefone cadastrado está disponível e tem sinal e se o código foi enviado ao canal esperado, sem informar o número ao chatbot. Se não receber o código, procure o suporte de TI simulado para verificar o segundo fator pelo procedimento autorizado. Não compartilhe códigos nem tente contornar a autenticação."
+  },
+  {
+    "intent": "rede",
+    "question": "A rede sem fio apresenta sinal fraco",
+    "answer": "Confira a intensidade do sinal do Wi-Fi e observe se ela melhora em um local de trabalho autorizado mais próximo do ponto de acesso, sem mover equipamentos compartilhados. Verifique se outros dispositivos autorizados no mesmo local apresentam o problema. Relate ao suporte de TI simulado os locais afetados; não altere configurações do roteador nem compartilhe a senha da rede."
+  },
+  {
+    "intent": "rede",
+    "question": "O portal retorna erro enquanto outros sites funcionam",
+    "answer": "Confirme que outros sites abrem e observe a mensagem de erro da página afetada. Informe ao suporte de TI simulado o nome do serviço e uma descrição sem dados pessoais. Não desative proteções do navegador nem tente burlar bloqueios."
+  },
+  {
+    "intent": "rede",
+    "question": "A rede cabeada está sem conexão mesmo com cabo conectado",
+    "answer": "Confira apenas se o cabo de rede externo está bem encaixado nas extremidades acessíveis, sem forçar conectores. Não mexa em switches ou equipamentos de infraestrutura. Se persistir, solicite suporte de TI simulado."
   }
 ]
