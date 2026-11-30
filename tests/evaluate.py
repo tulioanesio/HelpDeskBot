@@ -1,4 +1,3 @@
-"""Avaliação exploratória: critérios textuais não substituem revisão humana."""
 import argparse
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -42,12 +41,21 @@ def load_cases(path=CASES_PATH):
         if ("requires_human_review" in case
                 and not isinstance(case["requires_human_review"], bool)):
             raise ValueError(f"Caso {number}: requires_human_review deve ser booleano.")
+        if "evaluation_set" in case and (
+                not isinstance(case["evaluation_set"], str)
+                or not case["evaluation_set"].strip()):
+            raise ValueError(f"Caso {number}: evaluation_set deve ser texto não vazio.")
         if "expected_fallback_reason" in case and (
                 case["expected_intent"] != "fallback"
                 or not isinstance(case["expected_fallback_reason"], str)
                 or case["expected_fallback_reason"] not in REASONS):
             raise ValueError(f"Caso {number}: motivo esperado de fallback inválido.")
     return cases
+
+
+def evaluation_set(cases):
+    labels = {case.get("evaluation_set", "unspecified") for case in cases}
+    return next(iter(labels)) if len(labels) == 1 else "mixed" if labels else "unspecified"
 
 
 def evaluate(cases, engine):
@@ -63,7 +71,7 @@ def evaluate(cases, engine):
             answer_ok = (all(p.casefold() in answer for p in required)
                          and all(p.casefold() not in answer for p in forbidden))
         fallback = result["intent"] == "fallback"
-        # O motivo deve vir do motor; não inferir pela resposta ou pela pontuação.
+
         reason = result.get("fallback_reason") if fallback else None
         reason_ok = None
         if "expected_fallback_reason" in case:
@@ -93,10 +101,17 @@ def summarize(rows):
     intents_correct = sum(r["intent_ok"] for r in rows)
     fallbacks = sum(r["fallback"] for r in rows)
     by_intent = defaultdict(lambda: {"total": 0, "correct": 0})
+    by_reason = defaultdict(lambda: {"total": 0, "correct": 0, "not_evaluated": 0})
     for row in rows:
         group = by_intent[row["case"]["expected_intent"]]
         group["total"] += 1
         group["correct"] += row["intent_ok"]
+        expected_reason = row["case"].get("expected_fallback_reason")
+        if expected_reason is not None:
+            reason_group = by_reason[expected_reason]
+            reason_group["total"] += 1
+            reason_group["correct"] += row["fallback_reason_ok"] is True
+            reason_group["not_evaluated"] += row["fallback_reason_ok"] is None
     return {
         "total": total, "intent_correct": intents_correct,
         "intent_accuracy": intents_correct / total if total else None,
@@ -108,6 +123,7 @@ def summarize(rows):
                                          for r in rows if r["fallback"])),
         "verdicts": dict(Counter(r["verdict"] for r in rows)),
         "by_intent": dict(by_intent),
+        "by_expected_fallback_reason": dict(by_reason),
         "confusion": [
             {"expected": expected, "obtained": obtained, "count": count}
             for (expected, obtained), count in sorted(Counter(
@@ -141,7 +157,7 @@ def export_results(path, rows, engine, cases_path=CASES_PATH):
             "python": platform.python_version(), "scikit_learn": sklearn.__version__,
             "sha256": {name: hashlib.sha256(source.read_bytes()).hexdigest()
                        for name, source in sources.items()},
-            "evaluation_set": "exploratory",
+            "evaluation_set": evaluation_set([row["case"] for row in rows]),
             "limitations": "Critérios textuais não substituem revisão humana. Motivos ausentes não são inferidos.",
         },
         "metrics": summarize(rows), "rows": rows,
@@ -168,7 +184,7 @@ def main(argv=None):
     except (OSError, ValueError) as exc:
         print(f"Avaliação não executada: {exc}")
         return 1
-    print(f"Avaliação exploratória de {len(cases)} casos; "
+    print(f"Avaliação ({evaluation_set(cases)}) de {len(cases)} casos; "
           f"limiar={engine.threshold:.2f}, margem={engine.ambiguity_margin:.2f}.\n")
     print_report(rows)
     if args.output is not None:

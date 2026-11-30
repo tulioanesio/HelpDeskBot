@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from tests.evaluate import evaluate, export_results, load_cases, summarize, main
+from tests.evaluate import ROOT, evaluate, export_results, load_cases, summarize, main, evaluation_set
 
 
 class EvaluationTests(unittest.TestCase):
@@ -106,6 +106,8 @@ class EvaluationTests(unittest.TestCase):
             {'expected_fallback_reason': []},
             {'expected_fallback_reason': 'inventado'},
             {'requires_human_review': 'sim'},
+            {'evaluation_set': []},
+            {'evaluation_set': ''},
         ]
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'cases.json'
@@ -126,6 +128,59 @@ class EvaluationTests(unittest.TestCase):
             self.assertEqual(saved['metrics']['answer_not_evaluated'], 1)
             self.assertEqual(saved['metadata']['threshold'], 0.35)
             self.assertEqual(len(saved['metadata']['sha256']['cases']), 64)
+
+    def test_dataset_label_handles_missing_and_mixed_labels(self):
+        self.assertEqual(evaluation_set([]), 'unspecified')
+        self.assertEqual(evaluation_set([{}]), 'unspecified')
+        self.assertEqual(evaluation_set([{'evaluation_set': 'final'}]), 'final')
+        self.assertEqual(evaluation_set([{'evaluation_set': 'final'},
+                                         {'evaluation_set': 'exploratory'}]), 'mixed')
+
+    def test_cli_reports_and_exports_the_actual_dataset_label(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cases_path = Path(directory) / 'cases.json'
+            output_path = Path(directory) / 'results.json'
+            cases_path.write_text(json.dumps([{
+                'evaluation_set': 'final', 'message': 'xyzqv',
+                'expected_intent': 'fallback', 'expected_answer_contains': ['Reformule'],
+            }]), encoding='utf-8')
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(main(['--cases', str(cases_path),
+                                       '--output', str(output_path)]), 0)
+            saved = json.loads(output_path.read_text())
+            self.assertEqual(saved['metadata']['evaluation_set'], 'final')
+            self.assertIn('Avaliação (final)', output.getvalue())
+
+    def test_expected_reason_metrics_do_not_infer_missing_reasons(self):
+        missing = self.row(expected_answer_contains=['Descreva'],
+                           expected_fallback_reason='ambiguous')
+        metrics = summarize([missing])
+        self.assertEqual(metrics['by_expected_fallback_reason']['ambiguous'],
+                         {'total': 1, 'correct': 0, 'not_evaluated': 1})
+        engine = Mock()
+        engine.respond.return_value = {**missing['result'], 'fallback_reason': 'ambiguous'}
+        explicit = evaluate([missing['case']], engine)[0]
+        metrics = summarize([missing, explicit])
+        self.assertEqual(metrics['by_expected_fallback_reason']['ambiguous'],
+                         {'total': 2, 'correct': 1, 'not_evaluated': 1})
+
+    def test_final_set_is_separate_and_has_predefined_criteria(self):
+        final = load_cases(ROOT / 'tests/final_cases.json')
+        exploratory = load_cases()
+        knowledge = json.loads((ROOT / 'data/knowledge.json').read_text(encoding='utf-8'))
+        normalize = lambda text: ' '.join(text.casefold().split())
+        final_messages = {normalize(c['message']) for c in final}
+        used_messages = {normalize(c['message']) for c in exploratory}
+        used_messages.update(normalize(e['question']) for e in knowledge)
+        self.assertFalse(final_messages & used_messages)
+        self.assertEqual(len(final_messages), len(final))
+        self.assertEqual(len({c['id'] for c in final}), len(final))
+        self.assertTrue(all(c['evaluation_set'] == 'final' for c in final))
+        self.assertEqual({c['expected_intent'] for c in final},
+                         {'acesso', 'rede', 'hardware', 'impressora', 'fallback'})
+        self.assertTrue(all(c.get('expected_answer_contains') for c in final))
+        self.assertTrue(any(c.get('expected_fallback_reason') == 'ambiguous' for c in final))
+        self.assertTrue(any(c['category'] == 'clear_context' for c in final))
 
     def test_exploratory_cases_include_five_ambiguity_scenarios(self):
         cases = load_cases()

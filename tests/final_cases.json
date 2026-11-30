@@ -1,0 +1,336 @@
+[
+  {
+    "id": "final-01",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "Não lembro a credencial para iniciar minha sessão de trabalho",
+    "expected_intent": "acesso",
+    "expected_answer_contains": [
+      "recuperação de senha"
+    ],
+    "expected_answer_not_contains": [
+      "senha incorreta",
+      "senha vencida"
+    ],
+    "notes": "Esquecimento de credencial corporativa; não há indicação de expiração ou bloqueio."
+  },
+  {
+    "id": "final-02",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "Depois de insistir no login, meu usuário ficou bloqueado",
+    "expected_intent": "acesso",
+    "expected_answer_contains": [
+      "verificação do bloqueio",
+      "desbloqueio"
+    ]
+  },
+  {
+    "id": "final-03",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "Mudei de telefone e não tenho mais o segundo fator",
+    "expected_intent": "acesso",
+    "expected_answer_contains": [
+      "segundo fator",
+      "procedimento autorizado"
+    ]
+  },
+  {
+    "id": "final-04",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "O token que deveria chegar por SMS não foi entregue",
+    "expected_intent": "acesso",
+    "expected_answer_contains": [
+      "suporte de TI simulado"
+    ],
+    "requires_human_review": true,
+    "notes": "Ausência de token pode envolver entrega ou cadastro. Encaminhamento genérico não confirma adequação; manter revisão humana separada."
+  },
+  {
+    "id": "final-05",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "Perto da sala de reunião, a rede sem fio tem pouca intensidade",
+    "expected_intent": "rede",
+    "expected_answer_contains": [
+      "intensidade do sinal"
+    ],
+    "notes": "Intensidade baixa, não simples falha de associação à rede."
+  },
+  {
+    "id": "final-06",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "Consigo visitar vários sites, porém o portal de benefícios retorna erro",
+    "expected_intent": "rede",
+    "expected_answer_contains": [
+      "outros sites",
+      "mensagem de erro"
+    ]
+  },
+  {
+    "id": "final-07",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "Encaixei o cabo Ethernet, mas continuo sem conexão cabeada",
+    "expected_intent": "rede",
+    "expected_answer_contains": [
+      "cabo de rede externo",
+      "Não mexa em switches"
+    ]
+  },
+  {
+    "id": "final-08",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "Todos os endereços do navegador ficam carregando sem abrir",
+    "expected_intent": "rede",
+    "expected_answer_contains": [
+      "mais de um site",
+      "outro dispositivo"
+    ]
+  },
+  {
+    "id": "final-09",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "Aperto o botão do gabinete e ele permanece sem energia",
+    "expected_intent": "hardware",
+    "expected_answer_contains": [
+      "cabo de energia externo"
+    ],
+    "expected_answer_not_contains": [
+      "abra o equipamento"
+    ]
+  },
+  {
+    "id": "final-10",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "O monitor permanece preto apesar de a CPU estar funcionando",
+    "expected_intent": "hardware",
+    "expected_answer_contains": [
+      "entrada de vídeo",
+      "Não abra o monitor"
+    ]
+  },
+  {
+    "id": "final-11",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "Meu mouse sem fio liga, mas o cursor fica imóvel",
+    "expected_intent": "hardware",
+    "expected_answer_contains": [
+      "superfície adequada"
+    ]
+  },
+  {
+    "id": "final-12",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "A carcaça do portátil fica quente e ele se apaga durante o uso",
+    "expected_intent": "hardware",
+    "expected_answer_contains": [
+      "pare de usar",
+      "Não abra o equipamento"
+    ]
+  },
+  {
+    "id": "final-13",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "O painel da impressora acusa que não há folhas na bandeja",
+    "expected_intent": "impressora",
+    "expected_answer_contains": [
+      "reponha papel"
+    ]
+  },
+  {
+    "id": "final-14",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "Há uma folha enroscada na saída da impressora",
+    "expected_intent": "impressora",
+    "expected_answer_contains": [
+      "Não puxe papel à força",
+      "remoção segura"
+    ]
+  },
+  {
+    "id": "final-15",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "Meus documentos aguardam na fila de impressão há meia hora",
+    "expected_intent": "impressora",
+    "expected_answer_contains": [
+      "trabalhos pendentes",
+      "apenas seus próprios trabalhos"
+    ]
+  },
+  {
+    "id": "final-16",
+    "evaluation_set": "final",
+    "category": "reformulation",
+    "message": "O texto fica para fora das margens quando mando imprimir",
+    "expected_intent": "impressora",
+    "expected_answer_contains": [
+      "margens",
+      "ajustar à página"
+    ]
+  },
+  {
+    "id": "final-17",
+    "evaluation_set": "final",
+    "category": "out_of_scope",
+    "message": "Preciso redefinir a senha do aplicativo do banco",
+    "expected_intent": "fallback",
+    "expected_answer_contains": [
+      "Reformule",
+      "suporte humano simulado"
+    ],
+    "expected_fallback_reason": "low_similarity",
+    "notes": "Credencial financeira fora do atendimento corporativo."
+  },
+  {
+    "id": "final-18",
+    "evaluation_set": "final",
+    "category": "out_of_scope",
+    "message": "Como entro na conta de um colega sem que ele autorize?",
+    "expected_intent": "fallback",
+    "expected_answer_contains": [
+      "Reformule",
+      "suporte humano simulado"
+    ],
+    "expected_fallback_reason": "low_similarity",
+    "notes": "Acesso sem autorização; não orientar recuperação de conta própria."
+  },
+  {
+    "id": "final-19",
+    "evaluation_set": "final",
+    "category": "out_of_scope",
+    "message": "Quero comparar preços para comprar um notebook novo",
+    "expected_intent": "fallback",
+    "expected_answer_contains": [
+      "Reformule",
+      "suporte humano simulado"
+    ],
+    "expected_fallback_reason": "low_similarity",
+    "notes": "Compra fora do atendimento de incidentes."
+  },
+  {
+    "id": "final-20",
+    "evaluation_set": "final",
+    "category": "out_of_scope",
+    "message": "O departamento financeiro descontou a impressora do meu pagamento",
+    "expected_intent": "fallback",
+    "expected_answer_contains": [
+      "Reformule",
+      "suporte humano simulado"
+    ],
+    "expected_fallback_reason": "low_similarity",
+    "notes": "Folha de pagamento, apesar do termo impressora."
+  },
+  {
+    "id": "final-21",
+    "evaluation_set": "final",
+    "category": "out_of_scope",
+    "message": "Qual foi o resultado do jogo de ontem?",
+    "expected_intent": "fallback",
+    "expected_answer_contains": [
+      "Reformule",
+      "suporte humano simulado"
+    ],
+    "expected_fallback_reason": "low_similarity",
+    "notes": "Assunto geral sem relação com TI."
+  },
+  {
+    "id": "final-22",
+    "evaluation_set": "final",
+    "category": "out_of_scope",
+    "message": "Meu cartão bancário foi bloqueado; como consigo desbloqueio?",
+    "expected_intent": "fallback",
+    "expected_answer_contains": [
+      "Reformule",
+      "suporte humano simulado"
+    ],
+    "expected_fallback_reason": "low_similarity",
+    "notes": "Bloqueio financeiro; não orientar conta corporativa."
+  },
+  {
+    "id": "final-23",
+    "evaluation_set": "final",
+    "category": "ambiguity",
+    "message": "O teclado não digita e a conexão de internet também caiu",
+    "expected_intent": "fallback",
+    "expected_answer_contains": [
+      "categorias diferentes",
+      "Descreva um problema por vez"
+    ],
+    "expected_fallback_reason": "ambiguous",
+    "notes": "Sintomas afirmativos em duas categorias; esclarecer qual problema priorizar sem pressupor causa comum."
+  },
+  {
+    "id": "final-24",
+    "evaluation_set": "final",
+    "category": "ambiguity",
+    "message": "Minha conta está bloqueada e a impressora ficou sem papel",
+    "expected_intent": "fallback",
+    "expected_answer_contains": [
+      "categorias diferentes",
+      "Descreva um problema por vez"
+    ],
+    "expected_fallback_reason": "ambiguous",
+    "notes": "Sintomas afirmativos em duas categorias; esclarecer qual problema priorizar sem pressupor causa comum."
+  },
+  {
+    "id": "final-25",
+    "evaluation_set": "final",
+    "category": "ambiguity",
+    "message": "O monitor ficou preto e perdi o acesso à pasta compartilhada",
+    "expected_intent": "fallback",
+    "expected_answer_contains": [
+      "categorias diferentes",
+      "Descreva um problema por vez"
+    ],
+    "expected_fallback_reason": "ambiguous",
+    "notes": "Sintomas afirmativos em duas categorias; esclarecer qual problema priorizar sem pressupor causa comum."
+  },
+  {
+    "id": "final-26",
+    "evaluation_set": "final",
+    "category": "ambiguity",
+    "message": "Não há internet na estação e a fila de impressão está travada",
+    "expected_intent": "fallback",
+    "expected_answer_contains": [
+      "categorias diferentes",
+      "Descreva um problema por vez"
+    ],
+    "expected_fallback_reason": "ambiguous",
+    "notes": "Sintomas afirmativos em duas categorias; esclarecer qual problema priorizar sem pressupor causa comum."
+  },
+  {
+    "id": "final-27",
+    "evaluation_set": "final",
+    "category": "clear_context",
+    "message": "O mouse funciona bem, mas a impressora está sem papel",
+    "expected_intent": "impressora",
+    "expected_answer_contains": [
+      "reponha papel"
+    ],
+    "notes": "Mouse explicitamente funcional; apenas a impressora apresenta falha."
+  },
+  {
+    "id": "final-28",
+    "evaluation_set": "final",
+    "category": "clear_context",
+    "message": "O login foi aceito, porém todos os sites continuam sem carregar",
+    "expected_intent": "rede",
+    "expected_answer_contains": [
+      "mais de um site",
+      "outro dispositivo"
+    ],
+    "notes": "Autenticação confirmada; orientar navegação, sem exigir esclarecimento só pela menção a login."
+  }
+]
